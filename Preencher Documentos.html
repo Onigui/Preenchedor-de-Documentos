@@ -1,0 +1,3119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preenchedor de Documentos .docx - Offline</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 40px;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .controls-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 30px;
+            margin: -40px -40px 40px -40px;
+            color: white;
+        }
+
+        .theme-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .theme-selector label {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        select {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        select option {
+            background: #333;
+            color: white;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .file-upload-label:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .file-upload-icon {
+            font-size: 2rem;
+        }
+
+        .file-upload-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Grid de Campos - O coração do novo design */
+        .fields-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .field-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .field-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 20px 20px 0 0;
+        }
+
+        .field-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .field-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .field-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .field-type-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .field-input-container {
+            position: relative;
+        }
+
+        input[type="text"], input[type="email"], input[type="date"], textarea {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 15px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #ffffff;
+            color: #2c3e50;
+        }
+
+        input[type="text"]:focus, input[type="email"]:focus, input[type="date"]:focus, textarea:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+            transform: translateY(-1px);
+        }
+
+        input[type="date"] {
+            cursor: pointer;
+            position: relative;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 5px;
+            margin-left: 10px;
+        }
+
+        /* Estilos especiais para CEP */
+        .cep-container {
+            display: flex;
+            gap: 15px;
+            align-items: stretch;
+        }
+
+        .cep-input {
+            flex: 1;
+        }
+
+        .cep-search-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .cep-search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+        }
+
+        /* Estilos especiais para CNPJ */
+        .cnpj-container {
+            display: flex;
+            gap: 15px;
+            align-items: stretch;
+        }
+
+        .cnpj-input {
+            flex: 1;
+        }
+
+        .cnpj-search-btn {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(230, 126, 34, 0.3);
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .cnpj-search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(230, 126, 34, 0.4);
+        }
+
+        .company-fields {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(145deg, #fef9e7 0%, #fcf3cf 100%);
+            border-radius: 15px;
+            border: 2px solid #f7dc6f;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .company-fields.show {
+            display: block;
+        }
+
+        .company-field {
+            margin-bottom: 15px;
+        }
+
+        .company-field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #b7950b;
+            font-size: 0.9rem;
+        }
+
+        .company-field input {
+            margin: 0;
+            padding: 12px 15px;
+            font-size: 0.95rem;
+            background: #ffffff;
+            border: 1px solid #f4d03f;
+        }
+
+        /* Estilos para status e toggle do CNPJ */
+        .cnpj-status {
+            margin-top: 15px;
+            padding: 12px 15px;
+            background: linear-gradient(145deg, #fef9e7 0%, #fcf3cf 100%);
+            border: 1px solid #f7dc6f;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .cnpj-success {
+            color: #b7950b;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .cnpj-toggle-btn {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(230, 126, 34, 0.3);
+        }
+
+        .cnpj-toggle-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(230, 126, 34, 0.4);
+        }
+
+        .cnpj-toggle-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Estilos para feedback de validação */
+        .validation-feedback {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 5px;
+            z-index: 10;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .field-input-container {
+            position: relative;
+        }
+
+        .validation-success {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: linear-gradient(145deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+            color: #155724;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.1);
+        }
+
+        .validation-error {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: linear-gradient(145deg, #f8d7da 0%, #f5c6cb 100%);
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+            color: #721c24;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.1);
+        }
+
+        .validation-success span:first-child,
+        .validation-error span:first-child {
+            font-size: 1.1rem;
+        }
+
+        .address-fields {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(145deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            border: 2px solid #e1e8ed;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .address-fields.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .address-field {
+            margin-bottom: 15px;
+        }
+
+        .address-field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .address-field input {
+            margin: 0;
+            padding: 12px 15px;
+            font-size: 0.95rem;
+        }
+
+        /* Estilos para status e toggle do CEP */
+        .cep-status {
+            margin-top: 15px;
+            padding: 12px 15px;
+            background: linear-gradient(145deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .cep-success {
+            color: #155724;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .cep-toggle-btn {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
+        }
+
+        .cep-toggle-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
+        }
+
+        .cep-toggle-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Modal para detalhes do CEP */
+        .cep-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .cep-modal-content {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            animation: modalSlideIn 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .cep-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .cep-modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cep-modal-close {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .cep-modal-close:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .cep-modal-body {
+            display: grid;
+            gap: 15px;
+        }
+
+        .cep-modal-field {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            background: linear-gradient(145deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+        }
+
+        .cep-modal-field label {
+            font-weight: 600;
+            color: #495057;
+            min-width: 80px;
+            font-size: 0.9rem;
+        }
+
+        .cep-modal-field span {
+            flex: 1;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        /* Modal para detalhes do CNPJ */
+        .cnpj-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .cnpj-modal-content {
+            background: linear-gradient(145deg, #fef9e7 0%, #fcf3cf 100%);
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            animation: modalSlideIn 0.3s ease-out;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .cnpj-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f7dc6f;
+        }
+
+        .cnpj-modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #b7950b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cnpj-modal-close {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .cnpj-modal-close:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(230, 126, 34, 0.4);
+        }
+
+        .cnpj-modal-body {
+            display: grid;
+            gap: 15px;
+        }
+
+        .cnpj-modal-field {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 12px 15px;
+            background: linear-gradient(145deg, #ffffff 0%, #fdfbf0 100%);
+            border-radius: 10px;
+            border: 1px solid #f4d03f;
+        }
+
+        .cnpj-modal-field label {
+            font-weight: 600;
+            color: #b7950b;
+            min-width: 120px;
+            font-size: 0.9rem;
+        }
+
+        .cnpj-modal-field span {
+            flex: 1;
+            font-weight: 500;
+            color: #7d6608;
+            word-break: break-word;
+        }
+
+        /* Mensagens de erro e sucesso */
+        .error-message {
+            background: linear-gradient(145deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border: 1px solid #f1aeb5;
+            font-size: 0.9rem;
+            font-weight: 600;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .success-message {
+            background: linear-gradient(145deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border: 1px solid #a3d9a5;
+            font-size: 0.9rem;
+            font-weight: 600;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        /* Botões principais */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .btn {
+            padding: 18px 30px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #ff8c00 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(255, 193, 7, 0.3);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 193, 7, 0.4);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(23, 162, 184, 0.3);
+        }
+
+        .btn-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(23, 162, 184, 0.4);
+        }
+
+        /* Loading indicator */
+        #loadingIndicator {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        /* Modal */
+        #previewModal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #modalContent {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            margin: 2% auto;
+            padding: 40px;
+            border: none;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 25px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+            animation: slideInModal 0.4s ease-out;
+        }
+
+        @keyframes slideInModal {
+            from {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close:hover {
+            color: #667eea;
+            transform: scale(1.1);
+        }
+
+        #previewContent {
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        /* Seção de Feedback */
+        .feedback-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            margin: 40px -40px -40px -40px;
+            color: white;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .feedback-section h3 {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .feedback-form {
+            display: grid;
+            gap: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .feedback-form input,
+        .feedback-form textarea {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px 20px;
+            color: white;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .feedback-form input::placeholder,
+        .feedback-form textarea::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .feedback-form input:focus,
+        .feedback-form textarea:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Help/Instructions */
+        .help-section {
+            background: linear-gradient(145deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            border-radius: 20px;
+            margin: 30px 0;
+            border: 2px solid #e1e8ed;
+        }
+
+        .help-toggle {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 auto 20px auto;
+        }
+
+        .help-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(23, 162, 184, 0.3);
+        }
+
+        .instructions {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .instructions ol {
+            padding-left: 25px;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .instructions ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        /* Mensagens de erro/sucesso */
+        .error-message {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(220, 53, 69, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .success-message {
+            color: #28a745;
+            font-size: 0.9rem;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(40, 167, 69, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+        }
+
+        /* Temas */
+        body.dark {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        }
+
+        body.dark .container {
+            background: rgba(52, 73, 94, 0.95);
+        }
+
+        body.dark .header {
+            background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+        }
+
+        body.dark .controls-section {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        body.dark .field-card {
+            background: linear-gradient(145deg, #34495e 0%, #2c3e50 100%);
+            color: white;
+        }
+
+        body.dark .field-label {
+            color: #ecf0f1;
+        }
+
+        body.dark input[type="text"], 
+        body.dark input[type="email"], 
+        body.dark input[type="date"], 
+        body.dark textarea {
+            background: #2c3e50;
+            color: white;
+            border-color: #34495e;
+        }
+
+        body.red {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        body.red .header {
+            background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
+        }
+
+        body.red .controls-section {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+        }
+
+        body.purple {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        }
+
+        body.purple .header {
+            background: linear-gradient(135deg, #8e44ad 0%, #7d3c98 100%);
+        }
+
+        body.purple .controls-section {
+            background: linear-gradient(135deg, #e91e63 0%, #ad1457 100%);
+        }
+
+        body.green {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        }
+
+        body.green .header {
+            background: linear-gradient(135deg, #229954 0%, #1e8449 100%);
+        }
+
+        body.green .controls-section {
+            background: linear-gradient(135deg, #16a085 0%, #138d75 100%);
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .fields-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .cep-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Preenchedor de Documentos</h1>
+            <p>Transforme seus templates .docx em documentos profissionais com facilidade</p>
+        </div>
+
+        <div class="main-content">
+            <div class="controls-section">
+                <div class="theme-selector">
+                    <label for="themeSelector">🎨 Escolha o tema:</label>
+                    <select id="themeSelector">
+                        <option value="light">✨ Claro</option>
+                        <option value="dark">🌙 Escuro</option>
+                        <option value="red">❤️ Vermelho</option>
+                        <option value="purple">💜 Roxo</option>
+                        <option value="green">💚 Verde</option>
+                    </select>
+                </div>
+
+                <div class="file-upload">
+                    <input type="file" id="fileInput" accept=".docx" multiple />
+                    <label for="fileInput" class="file-upload-label">
+                        <span class="file-upload-icon">📁</span>
+                        <div>
+                            <div class="file-upload-text">Selecione seus arquivos .docx</div>
+                            <div style="font-size: 0.9rem; opacity: 0.8;">Arraste e solte ou clique para selecionar</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div id="formContainer" class="fields-grid"></div>
+            
+            <div class="action-buttons">
+                <button id="previewBtn" class="btn btn-info">👁️ Pré-visualizar</button>
+                <button id="generateBtn" class="btn btn-success">📥 Gerar Documentos</button>
+                <button id="clearBtn" class="btn btn-warning">🗑️ Limpar Campos</button>
+                <button id="downloadTemplateBtn" class="btn btn-primary">📋 Baixar Modelo</button>
+            </div>
+
+            <div class="help-section">
+                <button class="help-toggle" onclick="toggleInstructions()">
+                    <span>❓</span>
+                    <span>Como usar esta ferramenta</span>
+                </button>
+                <div id="instructionsContent" class="instructions" style="display: none;">
+                    <h3>📋 Instruções de Uso</h3>
+                    <ol>
+                        <li><strong>📁 Carregar:</strong> Selecione um ou mais arquivos .docx com tags {{nome_do_campo}}.</li>
+                        <li><strong>🤖 Campos Inteligentes:</strong> O sistema detecta automaticamente o tipo de campo:
+                            <ul>
+                                <li>📅 <strong>Data:</strong> Campos com "data", "nascimento", "vencimento" - Calendário visual</li>
+                                <li>🆔 <strong>CPF/CNPJ/RG:</strong> Formatação automática</li>
+                                <li>📍 <strong>CEP:</strong> Busca automática de endereço</li>
+                                <li>📞 <strong>Telefone:</strong> Formatação automática</li>
+                                <li>📧 <strong>Email:</strong> Validação de formato</li>
+                                <li>🔤 <strong>Texto:</strong> Conversão automática para MAIÚSCULAS</li>
+                            </ul>
+                        </li>
+                        <li><strong>✏️ Preencher:</strong> Complete os campos - a formatação é automática!</li>
+                        <li><strong>🔍 CEP:</strong> Digite o CEP e clique em "🔍 Buscar" para preencher o endereço.</li>
+                        <li><strong>👁️ Pré-visualizar:</strong> Veja como ficará o documento.</li>
+                        <li><strong>📥 Gerar:</strong> Baixe os documentos preenchidos (cada um mantém seu nome original).</li>
+                        <li><strong>💬 Feedback:</strong> Envie suas sugestões para melhorias.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="feedback-section">
+            <h3>💬 Feedback & Sugestões</h3>
+            <div class="feedback-form">
+                <input type="text" id="emailInput" placeholder="Seu e-mail (opcional)" />
+                <textarea id="feedbackInput" placeholder="Deixe seu feedback, sugestões ou reporte problemas..." rows="4"></textarea>
+                <button id="submitFeedback" class="btn btn-primary">📤 Enviar Feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingIndicator">Carregando, por favor aguarde...</div>
+
+    <div id="previewModal">
+        <div id="modalContent">
+            <span class="close">&times;</span>
+            <h3>Pré-visualização do Documento</h3>
+            <div id="previewContent"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/pizzip@3.2.0/dist/pizzip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.57.3/docxtemplater.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        (function(){
+            emailjs.init("jMYkDSoqMlG3LtS7D");
+        })();
+
+        let docZips = [], tags = [];
+        let documentData = []; // Array para armazenar dados completos de cada documento (zip + nome)
+        let fieldTypes = {}; // Armazena o tipo detectado de cada campo
+        let addressFields = {}; // Armazena campos de endereço relacionados ao CEP
+
+        // Função para detectar o tipo do campo baseado no nome
+        function detectFieldType(fieldName) {
+            const name = fieldName.toLowerCase();
+            console.log('Detectando tipo para campo:', fieldName, '-> nome normalizado:', name);
+            
+            // Detecção de data
+            if (name.includes('data') || name.includes('date') || name.includes('nascimento') || 
+                name.includes('vencimento') || name.includes('emissao') || name.includes('validade') || name.includes('assinatura')) {
+                return 'date';
+            }
+            
+            // Detecção de CPF
+            if (name.includes('cpf')) {
+                return 'cpf';
+            }
+            
+            // Detecção de CNPJ
+            if (name.includes('cnpj')) {
+                return 'cnpj';
+            }
+            
+            // Detecção de RG
+            if (name.includes('rg') || name.includes('identidade')) {
+                return 'rg';
+            }
+            
+            // Detecção de CEP
+            if (name.includes('cep')) {
+                return 'cep';
+            }
+            
+            // Detecção de telefone
+            if (name.includes('telefone') || name.includes('celular') || name.includes('fone') || name.includes('tel')) {
+                return 'phone';
+            }
+            
+            // Detecção de email
+            if (name.includes('email') || name.includes('e-mail')) {
+                return 'email';
+            }
+            
+            // Detecção de campos de endereço
+            if (name.includes('endereco') || name.includes('rua') || name.includes('logradouro')) {
+                return 'address';
+            }
+            
+            if (name.includes('bairro')) {
+                return 'neighborhood';
+            }
+            
+            if (name.includes('cidade') || name.includes('municipio')) {
+                return 'city';
+            }
+            
+            if (name.includes('estado') || name.includes('uf')) {
+                return 'state';
+            }
+            
+            const detectedType = 'text';
+            console.log('Tipo detectado para', fieldName, ':', detectedType);
+            return detectedType;
+        }
+
+        // Função para validar CPF
+        function validateCPF(cpf) {
+            // Remove caracteres não numéricos
+            cpf = cpf.replace(/\D/g, '');
+            
+            // Verifica se tem 11 dígitos
+            if (cpf.length !== 11) return false;
+            
+            // Verifica se todos os dígitos são iguais
+            if (/^(\d)\1{10}$/.test(cpf)) return false;
+            
+            // Validação do primeiro dígito verificador
+            let sum = 0;
+            for (let i = 0; i < 9; i++) {
+                sum += parseInt(cpf.charAt(i)) * (10 - i);
+            }
+            let remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf.charAt(9))) return false;
+            
+            // Validação do segundo dígito verificador
+            sum = 0;
+            for (let i = 0; i < 10; i++) {
+                sum += parseInt(cpf.charAt(i)) * (11 - i);
+            }
+            remainder = (sum * 10) % 11;
+            if (remainder === 10 || remainder === 11) remainder = 0;
+            if (remainder !== parseInt(cpf.charAt(10))) return false;
+            
+            return true;
+        }
+
+        // Função para validar CNPJ
+        function validateCNPJ(cnpj) {
+            // Remove caracteres não numéricos
+            cnpj = cnpj.replace(/\D/g, '');
+            
+            // Verifica se tem 14 dígitos
+            if (cnpj.length !== 14) return false;
+            
+            // Verifica se todos os dígitos são iguais
+            if (/^(\d)\1{13}$/.test(cnpj)) return false;
+            
+            // Validação do primeiro dígito verificador
+            let length = cnpj.length - 2;
+            let numbers = cnpj.substring(0, length);
+            let digits = cnpj.substring(length);
+            let sum = 0;
+            let pos = length - 7;
+            
+            for (let i = length; i >= 1; i--) {
+                sum += numbers.charAt(length - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            
+            let result = sum % 11 < 2 ? 0 : 11 - sum % 11;
+            if (result !== parseInt(digits.charAt(0))) return false;
+            
+            // Validação do segundo dígito verificador
+            length = length + 1;
+            numbers = cnpj.substring(0, length);
+            sum = 0;
+            pos = length - 7;
+            
+            for (let i = length; i >= 1; i--) {
+                sum += numbers.charAt(length - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            
+            result = sum % 11 < 2 ? 0 : 11 - sum % 11;
+            if (result !== parseInt(digits.charAt(1))) return false;
+            
+            return true;
+        }
+
+        // Função para mostrar feedback de validação
+        function showValidationFeedback(fieldId, isValid, type) {
+            const field = document.getElementById(fieldId);
+            const inputContainer = field.closest('.field-input-container') || field.parentNode;
+            
+            // Remove feedback anterior
+            const existingFeedback = inputContainer.querySelector('.validation-feedback');
+            if (existingFeedback) {
+                existingFeedback.remove();
+            }
+            
+            // Cria novo feedback
+            const feedback = document.createElement('div');
+            feedback.className = 'validation-feedback';
+            
+            if (isValid) {
+                feedback.innerHTML = `
+                    <div class="validation-success">
+                        <span>✅</span>
+                        <span>${type} válido!</span>
+                    </div>
+                `;
+                field.style.borderColor = '#28a745';
+                field.style.boxShadow = '0 0 0 3px rgba(40, 167, 69, 0.1)';
+            } else {
+                feedback.innerHTML = `
+                    <div class="validation-error">
+                        <span>❌</span>
+                        <span>${type} inválido! Verifique os dígitos.</span>
+                    </div>
+                `;
+                field.style.borderColor = '#dc3545';
+                field.style.boxShadow = '0 0 0 3px rgba(220, 53, 69, 0.1)';
+            }
+            
+            // Adiciona o feedback no container do input
+            inputContainer.appendChild(feedback);
+            
+            // Remove o feedback após 3 segundos se for válido
+            if (isValid) {
+                setTimeout(() => {
+                    if (feedback.parentNode) {
+                        feedback.remove();
+                        field.style.borderColor = '#e1e8ed';
+                        field.style.boxShadow = 'none';
+                    }
+                }, 3000);
+            }
+        }
+
+        // Função para formatar CPF
+        function formatCPF(value) {
+            const numbers = value.replace(/\D/g, '');
+            if (numbers.length <= 11) {
+                return numbers.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+            }
+            return value;
+        }
+
+        // Função para formatar CNPJ
+        function formatCNPJ(value) {
+            const numbers = value.replace(/\D/g, '');
+            if (numbers.length <= 14) {
+                return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+            }
+            return value;
+        }
+
+        // Função para formatar RG
+        function formatRG(value) {
+            const numbers = value.replace(/\D/g, '');
+            if (numbers.length <= 9) {
+                return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{1})/, '$1.$2.$3-$4');
+            }
+            return value;
+        }
+
+        // Função para formatar CEP
+        function formatCEP(value) {
+            const numbers = value.replace(/\D/g, '');
+            if (numbers.length <= 8) {
+                return numbers.replace(/(\d{5})(\d{3})/, '$1-$2');
+            }
+            return value;
+        }
+
+        // Função para formatar telefone
+        function formatPhone(value) {
+            const numbers = value.replace(/\D/g, '');
+            if (numbers.length === 10) {
+                return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+            } else if (numbers.length === 11) {
+                return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+            }
+            return value;
+        }
+
+        // Função para converter para maiúsculas
+        function toUpperCase(value) {
+            return value.toUpperCase();
+        }
+
+        // Função para criar campos formatados baseados no tipo
+        function createFormattedField(tag, type) {
+            const card = document.createElement('div');
+            card.className = 'field-card';
+            
+            let inputHTML = '';
+            let typeIndicator = '';
+            let fieldIcon = '';
+            
+            switch (type) {
+                case 'date':
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="date" title="Clique para selecionar a data" /></div>`;
+                    typeIndicator = 'DATA';
+                    fieldIcon = '📅';
+                    break;
+                    
+                case 'cpf':
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="text" placeholder="000.000.000-00" maxlength="14" /></div>`;
+                    typeIndicator = 'CPF';
+                    fieldIcon = '🆔';
+                    break;
+                    
+                case 'cnpj':
+                    inputHTML = `
+                        <div class="field-input-container">
+                            <div class="cnpj-container">
+                                <input id="${tag}" type="text" placeholder="00.000.000/0000-00" maxlength="18" class="cnpj-input" />
+                                <button type="button" class="cnpj-search-btn" onclick="handleCNPJSearch('${tag}')">
+                                    <span>🔍</span>
+                                    <span>Buscar</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="${tag}_status" class="cnpj-status" style="display: none;">
+                            <span class="cnpj-success">✅ Empresa encontrada!</span>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" class="cnpj-toggle-btn" onclick="toggleCompanyFields('${tag}')">
+                                    <span id="${tag}_toggle_icon">👁️</span>
+                                    <span id="${tag}_toggle_text">Expandir</span>
+                                </button>
+                                <button type="button" class="cnpj-toggle-btn" onclick="showCNPJModal('${tag}')" style="background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);">
+                                    <span>🏢</span>
+                                    <span>Detalhes</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="${tag}_company" class="company-fields" style="display: none;">
+                            <div class="company-field">
+                                <label>🏢 Razão Social:</label>
+                                <input id="${tag}_razao_social" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>🏪 Nome Fantasia:</label>
+                                <input id="${tag}_nome_fantasia" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>📋 Atividade Principal:</label>
+                                <input id="${tag}_atividade_principal" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>📊 Situação:</label>
+                                <input id="${tag}_situacao" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>📞 Telefone:</label>
+                                <input id="${tag}_telefone" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>📧 Email:</label>
+                                <input id="${tag}_email" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>🏠 Tipo Logradouro:</label>
+                                <input id="${tag}_tipo_logradouro" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>📍 Logradouro:</label>
+                                <input id="${tag}_logradouro" type="text" readonly />
+                            </div>
+                            <div class="company-field">
+                                <label>🔢 Número:</label>
+                                <input id="${tag}_numero" type="text" readonly />
+                            </div>
+                        </div>
+                    `;
+                    typeIndicator = 'CNPJ';
+                    fieldIcon = '🏢';
+                    break;
+                    
+                case 'rg':
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="text" placeholder="00.000.000-0" maxlength="12" /></div>`;
+                    typeIndicator = 'RG';
+                    fieldIcon = '🆔';
+                    break;
+                    
+                case 'cep':
+                    inputHTML = `
+                        <div class="field-input-container">
+                            <div class="cep-container">
+                                <input id="${tag}" type="text" placeholder="00000-000" maxlength="9" class="cep-input" />
+                                <button type="button" class="cep-search-btn" onclick="handleCEPSearch('${tag}')">
+                                    <span>🔍</span>
+                                    <span>Buscar</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="${tag}_status" class="cep-status" style="display: none;">
+                            <span class="cep-success">✅ Endereço encontrado!</span>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" class="cep-toggle-btn" onclick="toggleAddressFields('${tag}')">
+                                    <span id="${tag}_toggle_icon">👁️</span>
+                                    <span id="${tag}_toggle_text">Expandir</span>
+                                </button>
+                                <button type="button" class="cep-toggle-btn" onclick="showCEPModal('${tag}')" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">
+                                    <span>🔍</span>
+                                    <span>Modal</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="${tag}_address" class="address-fields" style="display: none;">
+                            <div class="address-field">
+                                <label>📍 Logradouro:</label>
+                                <input id="${tag}_logradouro" type="text" readonly />
+                            </div>
+                            <div class="address-field">
+                                <label>🏘️ Bairro:</label>
+                                <input id="${tag}_bairro" type="text" readonly />
+                            </div>
+                            <div class="address-field">
+                                <label>🏙️ Cidade:</label>
+                                <input id="${tag}_cidade" type="text" readonly />
+                            </div>
+                            <div class="address-field">
+                                <label>🗺️ Estado:</label>
+                                <input id="${tag}_estado" type="text" readonly />
+                            </div>
+                        </div>
+                    `;
+                    typeIndicator = 'CEP';
+                    fieldIcon = '📍';
+                    break;
+                    
+                case 'phone':
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="text" placeholder="(00) 00000-0000" maxlength="15" /></div>`;
+                    typeIndicator = 'TELEFONE';
+                    fieldIcon = '📞';
+                    break;
+                    
+                case 'email':
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="email" placeholder="usuario@email.com" /></div>`;
+                    typeIndicator = 'EMAIL';
+                    fieldIcon = '📧';
+                    break;
+                    
+                default:
+                    inputHTML = `<div class="field-input-container"><input id="${tag}" type="text" /></div>`;
+                    typeIndicator = 'TEXTO';
+                    fieldIcon = '📝';
+            }
+            
+            card.innerHTML = `
+                <div class="field-header">
+                    <div class="field-label">
+                        <span>${fieldIcon}</span>
+                        <span>${tag}</span>
+                    </div>
+                    <span class="field-type-badge">${typeIndicator}</span>
+                </div>
+                <div class="field-input-container">
+                    ${inputHTML}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // Mapeamento de siglas para nomes completos dos estados brasileiros
+        const estadosBrasil = {
+            'AC': 'ACRE',
+            'AL': 'ALAGOAS',
+            'AP': 'AMAPÁ',
+            'AM': 'AMAZONAS',
+            'BA': 'BAHIA',
+            'CE': 'CEARÁ',
+            'DF': 'DISTRITO FEDERAL',
+            'ES': 'ESPÍRITO SANTO',
+            'GO': 'GOIÁS',
+            'MA': 'MARANHÃO',
+            'MT': 'MATO GROSSO',
+            'MS': 'MATO GROSSO DO SUL',
+            'MG': 'MINAS GERAIS',
+            'PA': 'PARÁ',
+            'PB': 'PARAÍBA',
+            'PR': 'PARANÁ',
+            'PE': 'PERNAMBUCO',
+            'PI': 'PIAUÍ',
+            'RJ': 'RIO DE JANEIRO',
+            'RN': 'RIO GRANDE DO NORTE',
+            'RS': 'RIO GRANDE DO SUL',
+            'RO': 'RONDÔNIA',
+            'RR': 'RORAIMA',
+            'SC': 'SANTA CATARINA',
+            'SP': 'SÃO PAULO',
+            'SE': 'SERGIPE',
+            'TO': 'TOCANTINS'
+        };
+
+        // Função para converter sigla do estado para nome completo
+        function getEstadoCompleto(sigla) {
+            const siglaUpper = sigla.toUpperCase();
+            return estadosBrasil[siglaUpper] || siglaUpper;
+        }
+
+        // Função para buscar dados da empresa por CNPJ
+        async function searchCompanyByCNPJ(cnpj) {
+            const cleanCNPJ = cnpj.replace(/\D/g, '');
+            if (cleanCNPJ.length !== 14) {
+                throw new Error('CNPJ deve ter 14 dígitos');
+            }
+
+            try {
+                // Tentativa 1: API BrasilAPI (sem CORS)
+                try {
+                    const response = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cleanCNPJ}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        
+                        return {
+                            cnpj: data.cnpj,
+                            razaoSocial: data.razao_social || 'Não informado',
+                            nomeFantasia: data.nome_fantasia || data.razao_social || 'Não informado',
+                            atividadePrincipal: data.cnae_fiscal_descricao || 'Não informado',
+                            situacao: data.descricao_situacao_cadastral || 'Não informado',
+                            telefone: data.ddd_telefone_1 ? `(${data.ddd_telefone_1.substring(0,2)}) ${data.ddd_telefone_1.substring(2)}` : 'Não informado',
+                            email: data.email || 'Não informado',
+                            dataAbertura: data.data_inicio_atividade || 'Não informado',
+                            naturezaJuridica: data.natureza_juridica || 'Não informado',
+                            porte: data.porte || 'Não informado',
+                            capitalSocial: data.capital_social ? `R$ ${data.capital_social}` : 'Não informado',
+                            // Dados de endereço da empresa
+                            tipoLogradouro: data.descricao_tipo_de_logradouro || 'Não informado', // RUA, AVENIDA, etc.
+                            logradouro: data.logradouro || 'Não informado',
+                            numero: data.numero || 'Não informado',
+                            complemento: data.complemento || '',
+                            bairro: data.bairro || 'Não informado',
+                            cidade: data.municipio || 'Não informado',
+                            estado: getEstadoCompleto(data.uf) || 'Não informado',
+                            cep: data.cep || 'Não informado'
+                        };
+                    }
+                } catch (brasilApiError) {
+                    console.log('BrasilAPI falhou, tentando proxy...');
+                }
+
+                // Tentativa 2: Proxy CORS para ReceitaWS
+                try {
+                    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(`https://www.receitaws.com.br/v1/cnpj/${cleanCNPJ}`)}`;
+                    const response = await fetch(proxyUrl);
+                    const proxyData = await response.json();
+                    
+                    if (proxyData.contents) {
+                        const data = JSON.parse(proxyData.contents);
+                        
+                        if (data.status === 'ERROR') {
+                            throw new Error(data.message || 'CNPJ não encontrado');
+                        }
+                        
+                        return {
+                            cnpj: data.cnpj,
+                            razaoSocial: data.nome || 'Não informado',
+                            nomeFantasia: data.fantasia || data.nome || 'Não informado',
+                            atividadePrincipal: data.atividade_principal?.[0]?.text || 'Não informado',
+                            situacao: data.situacao || 'Não informado',
+                            telefone: data.telefone || 'Não informado',
+                            email: data.email || 'Não informado',
+                            dataAbertura: data.abertura || 'Não informado',
+                            naturezaJuridica: data.natureza_juridica || 'Não informado',
+                            porte: data.porte || 'Não informado',
+                            capitalSocial: data.capital_social || 'Não informado',
+                            // Dados de endereço da empresa
+                            logradouro: data.logradouro || 'Não informado',
+                            numero: data.numero || 'Não informado',
+                            complemento: data.complemento || '',
+                            bairro: data.bairro || 'Não informado',
+                            cidade: data.municipio || 'Não informado',
+                            estado: getEstadoCompleto(data.uf) || 'Não informado',
+                            cep: data.cep || 'Não informado'
+                        };
+                    }
+                } catch (proxyError) {
+                    console.log('Proxy também falhou...');
+                }
+
+                // Se todas as tentativas falharam
+                throw new Error('Serviço de consulta CNPJ temporariamente indisponível. Tente novamente em alguns minutos.');
+                
+            } catch (error) {
+                if (error.message.includes('temporariamente indisponível')) {
+                    throw error;
+                }
+                throw new Error('Erro ao buscar CNPJ: ' + error.message);
+            }
+        }
+
+        // Função para buscar endereço por CEP
+        async function searchAddressByCEP(cep) {
+            const cleanCEP = cep.replace(/\D/g, '');
+            if (cleanCEP.length !== 8) {
+                throw new Error('CEP deve ter 8 dígitos');
+            }
+
+            try {
+                const response = await fetch(`https://viacep.com.br/ws/${cleanCEP}/json/`);
+                const data = await response.json();
+                
+                if (data.erro) {
+                    throw new Error('CEP não encontrado');
+                }
+                
+                return {
+                    logradouro: data.logradouro,
+                    bairro: data.bairro,
+                    cidade: data.localidade,
+                    estado: getEstadoCompleto(data.uf), // Converte sigla para nome completo
+                    estadoSigla: data.uf, // Mantém a sigla também, caso necessário
+                    cep: data.cep
+                };
+            } catch (error) {
+                throw new Error('Erro ao buscar CEP: ' + error.message);
+            }
+        }
+
+
+
+        // Função para toggle dos campos de endereço
+        function toggleAddressFields(cepFieldId) {
+            const addressContainer = document.getElementById(cepFieldId + '_address');
+            const toggleIcon = document.getElementById(cepFieldId + '_toggle_icon');
+            const toggleText = document.getElementById(cepFieldId + '_toggle_text');
+            
+            if (addressContainer.style.display === 'none') {
+                // Mostrar campos
+                addressContainer.style.display = 'block';
+                toggleIcon.textContent = '🙈';
+                toggleText.textContent = 'Recolher';
+            } else {
+                // Ocultar campos
+                addressContainer.style.display = 'none';
+                toggleIcon.textContent = '👁️';
+                toggleText.textContent = 'Expandir';
+            }
+        }
+
+        // Função para mostrar modal do CEP
+        function showCEPModal(cepFieldId) {
+            const logradouro = document.getElementById(cepFieldId + '_logradouro')?.value || 'Não informado';
+            const bairro = document.getElementById(cepFieldId + '_bairro')?.value || 'Não informado';
+            const cidade = document.getElementById(cepFieldId + '_cidade')?.value || 'Não informado';
+            const estado = document.getElementById(cepFieldId + '_estado')?.value || 'Não informado';
+            const cep = document.getElementById(cepFieldId)?.value || 'Não informado';
+            
+            const modalBody = document.getElementById('cepModalBody');
+            modalBody.innerHTML = `
+                <div class="cep-modal-field">
+                    <label>📮 CEP:</label>
+                    <span>${cep}</span>
+                </div>
+                <div class="cep-modal-field">
+                    <label>📍 Logradouro:</label>
+                    <span>${logradouro}</span>
+                </div>
+                <div class="cep-modal-field">
+                    <label>🏘️ Bairro:</label>
+                    <span>${bairro}</span>
+                </div>
+                <div class="cep-modal-field">
+                    <label>🏙️ Cidade:</label>
+                    <span>${cidade}</span>
+                </div>
+                <div class="cep-modal-field">
+                    <label>🗺️ Estado:</label>
+                    <span>${estado}</span>
+                </div>
+            `;
+            
+            document.getElementById('cepModal').style.display = 'block';
+        }
+
+        // Função para fechar modal do CEP
+        function closeCEPModal() {
+            document.getElementById('cepModal').style.display = 'none';
+        }
+
+        // Fechar modal ao clicar fora dele
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('cepModal');
+            if (event.target === modal) {
+                closeCEPModal();
+            }
+            
+            const cnpjModal = document.getElementById('cnpjModal');
+            if (event.target === cnpjModal) {
+                closeCNPJModal();
+            }
+        });
+
+        // Função para toggle dos campos de empresa
+        function toggleCompanyFields(cnpjFieldId) {
+            const companyContainer = document.getElementById(cnpjFieldId + '_company');
+            const toggleIcon = document.getElementById(cnpjFieldId + '_toggle_icon');
+            const toggleText = document.getElementById(cnpjFieldId + '_toggle_text');
+            
+            if (companyContainer.style.display === 'none') {
+                // Mostrar campos
+                companyContainer.style.display = 'block';
+                toggleIcon.textContent = '🙈';
+                toggleText.textContent = 'Recolher';
+            } else {
+                // Ocultar campos
+                companyContainer.style.display = 'none';
+                toggleIcon.textContent = '👁️';
+                toggleText.textContent = 'Expandir';
+            }
+        }
+
+        // Função para mostrar modal do CNPJ
+        function showCNPJModal(cnpjFieldId) {
+            const razaoSocial = document.getElementById(cnpjFieldId + '_razao_social')?.value || 'Não informado';
+            const nomeFantasia = document.getElementById(cnpjFieldId + '_nome_fantasia')?.value || 'Não informado';
+            const atividadePrincipal = document.getElementById(cnpjFieldId + '_atividade_principal')?.value || 'Não informado';
+            const situacao = document.getElementById(cnpjFieldId + '_situacao')?.value || 'Não informado';
+            const telefone = document.getElementById(cnpjFieldId + '_telefone')?.value || 'Não informado';
+            const email = document.getElementById(cnpjFieldId + '_email')?.value || 'Não informado';
+            const tipoLogradouro = document.getElementById(cnpjFieldId + '_tipo_logradouro')?.value || 'Não informado';
+            const logradouro = document.getElementById(cnpjFieldId + '_logradouro')?.value || 'Não informado';
+            const numero = document.getElementById(cnpjFieldId + '_numero')?.value || 'Não informado';
+            const cnpj = document.getElementById(cnpjFieldId)?.value || 'Não informado';
+            
+            const modalBody = document.getElementById('cnpjModalBody');
+            modalBody.innerHTML = `
+                <div class="cnpj-modal-field">
+                    <label>🏢 CNPJ:</label>
+                    <span>${cnpj}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>🏢 Razão Social:</label>
+                    <span>${razaoSocial}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>🏪 Nome Fantasia:</label>
+                    <span>${nomeFantasia}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>📋 Atividade Principal:</label>
+                    <span>${atividadePrincipal}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>📊 Situação:</label>
+                    <span>${situacao}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>📞 Telefone:</label>
+                    <span>${telefone}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>📧 Email:</label>
+                    <span>${email}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>🏠 Tipo Logradouro:</label>
+                    <span>${tipoLogradouro}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>📍 Logradouro:</label>
+                    <span>${logradouro}</span>
+                </div>
+                <div class="cnpj-modal-field">
+                    <label>🔢 Número:</label>
+                    <span>${numero}</span>
+                </div>
+            `;
+            
+            document.getElementById('cnpjModal').style.display = 'block';
+        }
+
+        // Função para fechar modal do CNPJ
+        function closeCNPJModal() {
+            document.getElementById('cnpjModal').style.display = 'none';
+        }
+
+        // Função para lidar com busca de CNPJ
+        async function handleCNPJSearch(cnpjFieldId) {
+            const cnpjInput = document.getElementById(cnpjFieldId);
+            const companyContainer = document.getElementById(cnpjFieldId + '_company');
+            const cnpj = cnpjInput.value;
+            
+            if (!cnpj) {
+                alert('Digite um CNPJ primeiro');
+                return;
+            }
+            
+            // Primeiro, validar o CNPJ
+            if (!validateCNPJ(cnpj)) {
+                alert('CNPJ inválido! Verifique os dígitos antes de buscar.');
+                return;
+            }
+            
+            try {
+                const company = await searchCompanyByCNPJ(cnpj);
+                
+                // Preencher campos (convertendo para maiúsculas, mas não preenchendo "Não informado")
+                document.getElementById(cnpjFieldId + '_razao_social').value = company.razaoSocial !== 'Não informado' ? company.razaoSocial.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_nome_fantasia').value = company.nomeFantasia !== 'Não informado' ? company.nomeFantasia.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_atividade_principal').value = company.atividadePrincipal !== 'Não informado' ? company.atividadePrincipal.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_situacao').value = company.situacao !== 'Não informado' ? company.situacao.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_telefone').value = company.telefone !== 'Não informado' ? company.telefone : '';
+                document.getElementById(cnpjFieldId + '_email').value = company.email !== 'Não informado' ? company.email.toLowerCase() : '';
+                document.getElementById(cnpjFieldId + '_tipo_logradouro').value = company.tipoLogradouro !== 'Não informado' ? company.tipoLogradouro.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_logradouro').value = company.logradouro !== 'Não informado' ? company.logradouro.toUpperCase() : '';
+                document.getElementById(cnpjFieldId + '_numero').value = company.numero !== 'Não informado' ? company.numero : '';
+                
+                // Mostrar status de sucesso
+                const statusContainer = document.getElementById(cnpjFieldId + '_status');
+                if (statusContainer) {
+                    statusContainer.style.display = 'flex';
+                }
+                
+                // Tentar preencher campos relacionados no formulário principal
+                fillRelatedCompanyFields(company);
+                
+                // Mostrar mensagem de sucesso
+                showMessage(cnpjFieldId, 'Empresa encontrada!', 'success');
+                
+            } catch (error) {
+                showMessage(cnpjFieldId, error.message, 'error');
+            }
+        }
+
+        // Função para lidar com busca de CEP
+        async function handleCEPSearch(cepFieldId) {
+            const cepInput = document.getElementById(cepFieldId);
+            const addressContainer = document.getElementById(cepFieldId + '_address');
+            const cep = cepInput.value;
+            
+            if (!cep) {
+                alert('Digite um CEP primeiro');
+                return;
+            }
+            
+            try {
+                const address = await searchAddressByCEP(cep);
+                
+                // Criar campos de endereço se não existirem
+                if (!addressContainer.innerHTML) {
+                    addressContainer.innerHTML = `
+                        <div class="address-field">
+                            <label>Logradouro:</label>
+                            <input id="${cepFieldId}_logradouro" type="text" readonly />
+                        </div>
+                        <div class="address-field">
+                            <label>Bairro:</label>
+                            <input id="${cepFieldId}_bairro" type="text" readonly />
+                        </div>
+                        <div class="address-field">
+                            <label>Cidade:</label>
+                            <input id="${cepFieldId}_cidade" type="text" readonly />
+                        </div>
+                        <div class="address-field">
+                            <label>Estado:</label>
+                            <input id="${cepFieldId}_estado" type="text" readonly />
+                        </div>
+                    `;
+                }
+                
+                // Preencher campos (convertendo para maiúsculas)
+                document.getElementById(cepFieldId + '_logradouro').value = address.logradouro.toUpperCase();
+                document.getElementById(cepFieldId + '_bairro').value = address.bairro.toUpperCase();
+                document.getElementById(cepFieldId + '_cidade').value = address.cidade.toUpperCase();
+                document.getElementById(cepFieldId + '_estado').value = address.estado.toUpperCase();
+                
+                // Mostrar status de sucesso
+                const statusContainer = document.getElementById(cepFieldId + '_status');
+                if (statusContainer) {
+                    statusContainer.style.display = 'flex';
+                }
+                
+                // Tentar preencher campos relacionados no formulário principal
+                fillRelatedAddressFields(address);
+                
+                // Mostrar mensagem de sucesso
+                showMessage(cepFieldId, 'Endereço encontrado!', 'success');
+                
+            } catch (error) {
+                showMessage(cepFieldId, error.message, 'error');
+            }
+        }
+
+        // Função para preencher campos de endereço relacionados
+        function fillRelatedAddressFields(address) {
+            tags.forEach(tag => {
+                const type = fieldTypes[tag];
+                const element = document.getElementById(tag);
+                
+                if (element && !element.value) {
+                    switch (type) {
+                        case 'address':
+                            element.value = address.logradouro.toUpperCase();
+                            break;
+                        case 'neighborhood':
+                            element.value = address.bairro.toUpperCase();
+                            break;
+                        case 'city':
+                            element.value = address.cidade.toUpperCase();
+                            break;
+                        case 'state':
+                            element.value = address.estado.toUpperCase();
+                            break;
+                    }
+                }
+            });
+        }
+
+        // Função para preencher campos de empresa relacionados
+        function fillRelatedCompanyFields(company) {
+            tags.forEach(tag => {
+                const tagLower = tag.toLowerCase();
+                const element = document.getElementById(tag);
+                
+                if (element && !element.value) {
+                    let valueToSet = '';
+                    
+                    // Verificar se o nome do campo sugere um tipo de dado da empresa
+                    if (tagLower.includes('razao') || tagLower.includes('social') || tagLower.includes('empresa')) {
+                        valueToSet = company.razaoSocial !== 'Não informado' ? company.razaoSocial.toUpperCase() : '';
+                    } else if (tagLower.includes('fantasia') || tagLower.includes('nome_fantasia')) {
+                        valueToSet = company.nomeFantasia !== 'Não informado' ? company.nomeFantasia.toUpperCase() : '';
+                    } else if (tagLower.includes('atividade') || tagLower.includes('ramo')) {
+                        valueToSet = company.atividadePrincipal !== 'Não informado' ? company.atividadePrincipal.toUpperCase() : '';
+                    } else if (tagLower.includes('situacao') || tagLower.includes('status')) {
+                        valueToSet = company.situacao !== 'Não informado' ? company.situacao.toUpperCase() : '';
+                    } else if (tagLower.includes('telefone') || tagLower.includes('fone')) {
+                        valueToSet = company.telefone !== 'Não informado' ? company.telefone : '';
+                    } else if (tagLower.includes('email') || tagLower.includes('e-mail')) {
+                        valueToSet = company.email !== 'Não informado' ? company.email.toLowerCase() : '';
+                    } else if (tagLower.includes('abertura') || tagLower.includes('fundacao')) {
+                        valueToSet = company.dataAbertura !== 'Não informado' ? company.dataAbertura : '';
+                    } else if (tagLower.includes('natureza') || tagLower.includes('juridica')) {
+                        valueToSet = company.naturezaJuridica !== 'Não informado' ? company.naturezaJuridica.toUpperCase() : '';
+                    } else if (tagLower.includes('porte')) {
+                        valueToSet = company.porte !== 'Não informado' ? company.porte.toUpperCase() : '';
+                    } else if (tagLower.includes('capital')) {
+                        valueToSet = company.capitalSocial !== 'Não informado' ? company.capitalSocial : '';
+                    }
+                    // Campos de endereço da empresa
+                    else if (tagLower.includes('tipo_logradouro') || tagLower.includes('tipo_endereco')) {
+                        valueToSet = company.tipoLogradouro !== 'Não informado' ? company.tipoLogradouro.toUpperCase() : '';
+                    } else if (tagLower.includes('nome_logradouro') || tagLower.includes('nome_rua')) {
+                        // Campo específico para apenas o nome da rua (sem tipo, número, complemento)
+                        valueToSet = company.logradouro !== 'Não informado' ? company.logradouro.toUpperCase() : '';
+                    } else if (tagLower.includes('endereco') || tagLower.includes('logradouro')) {
+                        // Para {{logradouro}} ou {{endereco}}, retornar endereço completo
+                        // Só preencher se tiver pelo menos tipo e logradouro
+                        if (company.tipoLogradouro !== 'Não informado' && company.logradouro !== 'Não informado') {
+                            const enderecoCompleto = `${company.tipoLogradouro} ${company.logradouro}, ${company.numero !== 'Não informado' ? company.numero : 'S/N'}${company.complemento && company.complemento !== 'Não informado' ? ' - ' + company.complemento : ''}`;
+                            valueToSet = enderecoCompleto.toUpperCase();
+                        }
+                    } else if (tagLower.includes('numero')) {
+                        valueToSet = company.numero !== 'Não informado' ? company.numero : '';
+                    } else if (tagLower.includes('complemento')) {
+                        valueToSet = company.complemento !== 'Não informado' ? company.complemento.toUpperCase() : '';
+                    } else if (tagLower.includes('bairro')) {
+                        valueToSet = company.bairro !== 'Não informado' ? company.bairro.toUpperCase() : '';
+                    } else if (tagLower.includes('cidade') || tagLower.includes('municipio')) {
+                        valueToSet = company.cidade !== 'Não informado' ? company.cidade.toUpperCase() : '';
+                    } else if (tagLower.includes('estado') || tagLower.includes('uf')) {
+                        valueToSet = company.estado !== 'Não informado' ? company.estado.toUpperCase() : '';
+                    } else if (tagLower.includes('cep')) {
+                        valueToSet = company.cep !== 'Não informado' ? company.cep : '';
+                    }
+                    
+                    // Só preencher se o valor não for vazio
+                    if (valueToSet) {
+                        element.value = valueToSet;
+                    }
+                }
+            });
+        }
+
+        // Função alternativa para download de arquivos
+        function downloadFileAlternative(blob, fileName) {
+            try {
+                // Criar URL do blob
+                const url = window.URL.createObjectURL(blob);
+                
+                // Criar elemento de link temporário
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.style.display = 'none';
+                
+                // Adicionar ao DOM, clicar e remover
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Limpar URL do blob após um tempo
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(url);
+                }, 1000);
+                
+                console.log(`Download alternativo iniciado: ${fileName}`);
+            } catch (error) {
+                console.error('Erro no download alternativo:', error);
+                alert(`Erro ao baixar arquivo ${fileName}. Tente novamente.`);
+            }
+        }
+
+        // Função para mostrar mensagens
+        function showMessage(fieldId, message, type) {
+            const existingMessage = document.querySelector(`#${fieldId}_message`);
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.id = fieldId + '_message';
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.textContent = message;
+            
+            // Tentar encontrar o container do campo
+            const fieldElement = document.getElementById(fieldId);
+            if (fieldElement) {
+                const fieldContainer = fieldElement.closest('.field-card') || fieldElement.parentElement;
+                if (fieldContainer) {
+                    fieldContainer.appendChild(messageDiv);
+                    
+                    setTimeout(() => {
+                        if (messageDiv.parentElement) {
+                            messageDiv.remove();
+                        }
+                    }, 3000);
+                } else {
+                    // Se não encontrar container, mostrar alert
+                    alert(message);
+                }
+            } else {
+                // Se não encontrar o campo, mostrar alert
+                alert(message);
+            }
+        }
+
+        // Função para adicionar listeners de formatação automática
+        function addFormattingListeners(input, fieldType) {
+            if (!input) {
+                return;
+            }
+            
+            // Adicionar listener para maiúsculas em todos os campos de texto (exceto email e data)
+            if (fieldType !== 'email' && fieldType !== 'date') {
+                input.addEventListener('input', function(e) {
+                    const cursorPosition = e.target.selectionStart;
+                    const oldValue = e.target.value;
+                    let newValue = oldValue;
+                    
+                    // Aplicar formatação específica primeiro
+                    switch (fieldType) {
+                        case 'cpf':
+                            newValue = formatCPF(oldValue);
+                            break;
+                        case 'cnpj':
+                            newValue = formatCNPJ(oldValue);
+                            
+                            break;
+                        case 'rg':
+                            newValue = formatRG(oldValue);
+                            break;
+                        case 'cep':
+                            newValue = formatCEP(oldValue);
+                            break;
+                        case 'phone':
+                            newValue = formatPhone(oldValue);
+                            break;
+                        default:
+                            // Para campos de texto normais, apenas converter para maiúsculas
+                            newValue = toUpperCase(oldValue);
+                    }
+                    
+                    // Só atualizar se o valor mudou
+                    if (newValue !== oldValue) {
+                        e.target.value = newValue;
+                        
+                        
+                        // Ajustar posição do cursor baseado na diferença de tamanho
+                        const sizeDiff = newValue.length - oldValue.length;
+                        const newCursorPosition = Math.min(cursorPosition + sizeDiff, newValue.length);
+                        
+                        // Restaurar posição do cursor
+                        setTimeout(() => {
+                            e.target.setSelectionRange(newCursorPosition, newCursorPosition);
+                        }, 0);
+                    }
+                });
+            }
+            
+            // CPF e CNPJ são validados apenas na geração do documento
+            
+            // Para campos de email, apenas converter para minúsculas
+            if (fieldType === 'email') {
+                input.addEventListener('input', function(e) {
+                    e.target.value = e.target.value.toLowerCase();
+                });
+            }
+        }
+
+        function validateFields() {
+            let isValid = true;
+            let invalidFields = [];
+            tags.forEach(tag => {
+                const element = document.getElementById(tag);
+                const value = element?.value || '';
+                const fieldType = fieldTypes[tag];
+                
+                // Verificar se campo está vazio
+                if (!value) {
+                    isValid = false;
+                    invalidFields.push(`${tag} está vazio`);
+                    return;
+                }
+                
+                // Validar CPF se for campo de CPF
+                if (fieldType === 'cpf' && !validateCPF(value)) {
+                    isValid = false;
+                    invalidFields.push(`${tag} tem CPF inválido`);
+                }
+                
+                // Validar CNPJ se for campo de CNPJ
+                if (fieldType === 'cnpj' && !validateCNPJ(value)) {
+                    isValid = false;
+                    invalidFields.push(`${tag} tem CNPJ inválido`);
+                }
+            });
+            
+            if (!isValid) {
+                alert(`Corrija os seguintes problemas:\n\n${invalidFields.join('\n')}`);
+            }
+            
+            return isValid;
+        }
+
+        function saveFormData() {
+            const data = {};
+            tags.forEach(tag => {
+                const element = document.getElementById(tag);
+                if (element) {
+                    data[tag] = element.value || '';
+                }
+            });
+            localStorage.setItem('formData', JSON.stringify(data));
+        }
+
+        function loadFormData() {
+            const savedData = localStorage.getItem('formData');
+            if (savedData) {
+                try {
+                    const parsedData = JSON.parse(savedData);
+                    tags.forEach(tag => {
+                        const element = document.getElementById(tag);
+                        if (element && parsedData[tag]) {
+                            element.value = parsedData[tag];
+                        }
+                    });
+                } catch (error) {
+                    console.error('Erro ao carregar dados salvos:', error);
+                    localStorage.removeItem('formData');
+                }
+            }
+        }
+
+        function showPreview(data) {
+            const previewContent = document.getElementById('previewContent');
+            previewContent.innerHTML = '';
+
+            documentData.forEach((docInfo, index) => {
+                if (!docInfo || !docInfo.zip || !docInfo.fileName) {
+                    console.error(`Documento ${index} inválido para preview:`, docInfo);
+                    return;
+                }
+
+                const doc = new window.docxtemplater(docInfo.zip, {
+                    delimiters: { start: '{{', end: '}}' },
+                    parser: (tag) => ({ get: (scope) => scope[tag] }),
+                    nullGetter: () => '',
+                    paragraphLoop: true,
+                    linebreaks: true,
+                    strict: false,
+                });
+
+                doc.setData(data);
+                doc.render();
+
+                const out = doc.getZip().generate({ type: "blob" });
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    mammoth.convertToHtml({ arrayBuffer: event.target.result })
+                        .then(function(result) {
+                            const fileName = docInfo.fileName.replace(/\.docx$/i, '');
+                            previewContent.innerHTML += `<h4>Pré-visualização: ${fileName}</h4>`;
+                            previewContent.innerHTML += result.value;
+                            previewContent.innerHTML += '<hr style="margin: 20px 0;">';
+                        })
+                        .catch(function(err) {
+                            console.error("Erro ao converter documento:", err);
+                            alert("Erro ao converter documento para visualização.");
+                        });
+                };
+                reader.readAsArrayBuffer(out);
+            });
+
+            document.getElementById('previewModal').style.display = "block";
+        }
+
+        // Função para reorganizar campos colocando CNPJ primeiro, depois CEP, depois outros
+        function reorganizeFields() {
+            const formDiv = document.getElementById('formContainer');
+            const fieldCards = Array.from(formDiv.children);
+            
+            // Separar campos por prioridade: CNPJ, CEP, outros
+            const cnpjFields = [];
+            const cepFields = [];
+            const otherFields = [];
+            
+            fieldCards.forEach(card => {
+                const fieldLabel = card.querySelector('.field-label span:last-child');
+                if (fieldLabel) {
+                    const fieldName = fieldLabel.textContent.toLowerCase();
+                    if (fieldName.includes('cnpj')) {
+                        cnpjFields.push(card);
+                    } else if (fieldName.includes('cep')) {
+                        cepFields.push(card);
+                    } else {
+                        otherFields.push(card);
+                    }
+                }
+            });
+            
+            // Limpar container
+            formDiv.innerHTML = '';
+            
+            // Adicionar CNPJs primeiro
+            cnpjFields.forEach(card => formDiv.appendChild(card));
+            
+            // Depois adicionar CEPs
+            cepFields.forEach(card => formDiv.appendChild(card));
+            
+            // Por último adicionar outros campos
+            otherFields.forEach(card => formDiv.appendChild(card));
+            
+            console.log(`Campos reorganizados: ${cnpjFields.length} CNPJs, ${cepFields.length} CEPs, ${otherFields.length} outros campos`);
+        }
+
+        // Função para toggle das instruções
+        function toggleInstructions() {
+            const content = document.getElementById('instructionsContent');
+            const button = document.querySelector('.help-toggle');
+            
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+                button.innerHTML = '<span>❌</span><span>Fechar instruções</span>';
+            } else {
+                content.style.display = 'none';
+                button.innerHTML = '<span>❓</span><span>Como usar esta ferramenta</span>';
+            }
+        }
+
+        // Tornar as funções globais para serem acessíveis via onclick
+        window.handleCEPSearch = handleCEPSearch;
+        window.toggleAddressFields = toggleAddressFields;
+        window.showCEPModal = showCEPModal;
+        window.closeCEPModal = closeCEPModal;
+        window.handleCNPJSearch = handleCNPJSearch;
+        window.toggleCompanyFields = toggleCompanyFields;
+        window.showCNPJModal = showCNPJModal;
+        window.closeCNPJModal = closeCNPJModal;
+        window.toggleInstructions = toggleInstructions;
+
+        window.onload = function() {
+            // Verificar se as bibliotecas estão carregadas
+            console.log('Verificando bibliotecas...');
+            console.log('PizZip:', typeof PizZip);
+            console.log('Docxtemplater:', typeof Docxtemplater);
+            console.log('saveAs:', typeof saveAs);
+            console.log('mammoth:', typeof mammoth);
+            console.log('window.saveAs:', typeof window.saveAs);
+            console.log('FileSaver disponível:', typeof window.saveAs !== 'undefined');
+            
+            if (typeof PizZip === 'undefined') {
+                alert('Erro: Biblioteca PizZip não carregada. Verifique sua conexão com a internet.');
+                return;
+            }
+            
+            // NÃO carregar dados salvos automaticamente para evitar downloads automáticos
+            // loadFormData(); // Removido - só carrega quando usuário solicitar
+
+            // Configurar drag & drop
+            const fileUploadLabel = document.querySelector('.file-upload-label');
+            const fileInput = document.getElementById('fileInput');
+            
+            console.log('Configurando drag & drop...');
+            console.log('fileUploadLabel:', fileUploadLabel);
+            console.log('fileInput:', fileInput);
+
+            // Prevenir comportamento padrão do navegador
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                fileUploadLabel.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+                console.log(`Event listener adicionado para: ${eventName}`);
+            });
+
+            // Destacar área de drop
+            ['dragenter', 'dragover'].forEach(eventName => {
+                fileUploadLabel.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                fileUploadLabel.addEventListener(eventName, unhighlight, false);
+            });
+
+            // Lidar com arquivos soltos
+            fileUploadLabel.addEventListener('drop', handleDrop, false);
+            
+            // Fallback: adicionar também no container principal
+            const container = document.querySelector('.container');
+            if (container) {
+                container.addEventListener('drop', function(e) {
+                    console.log('Drop detectado no container principal');
+                    handleDrop(e);
+                }, false);
+                
+                container.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                }, false);
+            }
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            function highlight(e) {
+                fileUploadLabel.style.background = 'rgba(255, 255, 255, 0.4)';
+                fileUploadLabel.style.borderColor = 'rgba(255, 255, 255, 1)';
+                fileUploadLabel.style.transform = 'translateY(-5px)';
+                
+                // Mudar texto durante o drag
+                const textElement = fileUploadLabel.querySelector('.file-upload-text');
+                if (textElement) {
+                    textElement.textContent = '📥 Solte os arquivos aqui!';
+                }
+            }
+
+            function unhighlight(e) {
+                fileUploadLabel.style.background = 'rgba(255, 255, 255, 0.2)';
+                fileUploadLabel.style.borderColor = 'rgba(255, 255, 255, 0.5)';
+                fileUploadLabel.style.transform = 'translateY(0)';
+                
+                // Restaurar texto original
+                const textElement = fileUploadLabel.querySelector('.file-upload-text');
+                if (textElement) {
+                    textElement.textContent = 'Selecione seus arquivos .docx';
+                }
+            }
+
+            function handleDrop(e) {
+                console.log('handleDrop chamado!', e);
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                console.log('DataTransfer:', dt);
+                console.log('Arquivos soltos:', files.length);
+                console.log('Lista de arquivos:', Array.from(files).map(f => ({name: f.name, type: f.type, size: f.size})));
+                
+                // Mostrar indicador de carregamento
+                document.getElementById('loadingIndicator').style.display = 'block';
+                document.getElementById('loadingIndicator').textContent = `Processando ${files.length} arquivo(s)...`;
+                
+                // Não podemos definir fileInput.files diretamente por segurança
+                // Vamos processar os arquivos diretamente
+                if (files.length > 0) {
+                    // Limpar dados anteriores
+                    docZips = [];
+                    tags = [];
+                    documentData = [];
+                    fieldTypes = {};
+                    addressFields = {};
+                    const formDiv = document.getElementById('formContainer');
+                    formDiv.innerHTML = '';
+
+                    let processedFiles = 0;
+                    const totalFiles = files.length;
+
+                    Array.from(files).forEach((file, fileIndex) => {
+                        console.log('Processando arquivo:', file.name, file.type);
+                        
+                        // Verificar se é arquivo .docx (por extensão e/ou tipo MIME)
+                        const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || 
+                                      file.name.toLowerCase().endsWith('.docx');
+                        
+                        console.log(`Arquivo ${file.name}: tipo="${file.type}", isDocx=${isDocx}`);
+                        
+                        if (isDocx) {
+                            const reader = new FileReader();
+                            reader.onload = function(event) {
+                                try {
+                                    console.log('Tentando criar PizZip para arquivo (drag&drop):', file.name);
+                                    const docZip = new PizZip(event.target.result);
+                                    console.log('PizZip criado com sucesso (drag&drop)');
+                                    
+                                    // Verificar se o arquivo tem a estrutura correta
+                                    const files = docZip.files;
+                                    console.log('Arquivos no ZIP (drag&drop):', Object.keys(files));
+                                    
+                                    if (!docZip.file("word/document.xml")) {
+                                        throw new Error('Arquivo não parece ser um .docx válido (word/document.xml não encontrado)');
+                                    }
+                                    
+                                    // Armazenar dados do documento com índice para manter ordem
+                                    documentData[fileIndex] = {
+                                        zip: docZip,
+                                        fileName: file.name,
+                                        index: fileIndex
+                                    };
+                                    
+                                    docZips.push(docZip);
+                                    const docXml = docZip.file("word/document.xml").asText();
+                                    console.log('XML extraído (drag&drop), tamanho:', docXml.length);
+                                    console.log('Primeiros 500 caracteres do XML (drag&drop):', docXml.substring(0, 500));
+                                    
+                                    const fileTags = [...new Set([...docXml.matchAll(/{{(.*?)}}/g)].map(m => m[1]))];
+
+                                    console.log('Tags encontradas no arquivo (drag&drop)', file.name, ':', fileTags);
+                                    console.log('Regex match completo (drag&drop):', docXml.match(/{{.*?}}/g));
+
+                                    // Adiciona as tags únicas ao array
+                                    fileTags.forEach(tag => {
+                                        if (!tags.includes(tag)) {
+                                            tags.push(tag);
+                                            const fieldType = detectFieldType(tag);
+                                            fieldTypes[tag] = fieldType;
+                                            
+                                            const fieldElement = createFormattedField(tag, fieldType);
+                                            formDiv.appendChild(fieldElement);
+                                            
+                                            // Adicionar event listeners para formatação automática
+                                            setTimeout(() => {
+                                                const input = document.getElementById(tag);
+                                                if (input) {
+                                                    addFormattingListeners(input, fieldType);
+                                                    
+                                                    // Para campos de data, garantir que o calendário funcione
+                                                    if (fieldType === 'date') {
+                                                        input.addEventListener('click', function() {
+                                                            this.showPicker && this.showPicker();
+                                                        });
+                                                        
+                                                        // Adicionar evento para abrir calendário ao focar
+                                                        input.addEventListener('focus', function() {
+                                                            this.showPicker && this.showPicker();
+                                                        });
+                                                    }
+                                                }
+                                            }, 100);
+                                        }
+                                    });
+
+                                    processedFiles++;
+                                    
+                                    // Quando todos os arquivos forem processados, ordenar por índice e reorganizar campos
+                                    if (processedFiles === totalFiles) {
+                                        documentData.sort((a, b) => a.index - b.index);
+                                        console.log('Arquivos processados na ordem:', documentData.map(d => d.fileName));
+                                        
+                                        // Reorganizar campos colocando CEP no topo
+                                        reorganizeFields();
+                                        
+                                        console.log('Total de tags únicas encontradas:', tags.length);
+                                        console.log('Tags:', tags);
+                                        
+                                        // Esconder indicador de carregamento
+                                        document.getElementById('loadingIndicator').style.display = 'none';
+                                    }
+                                    
+                                } catch (error) {
+                                    console.error("Erro ao ler arquivo .docx:", error);
+                                    alert("Erro ao ler o arquivo: " + error.message);
+                                    // Esconder indicador de carregamento em caso de erro
+                                    document.getElementById('loadingIndicator').style.display = 'none';
+                                }
+                            };
+                            reader.readAsArrayBuffer(file);
+                        } else {
+                            console.warn('Arquivo ignorado (não é .docx):', file.name);
+                            alert("Por favor, selecione apenas arquivos .docx");
+                        }
+                    });
+                }
+            }
+
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                const files = e.target.files;
+                console.log('Input file change detectado:', files.length, 'arquivos');
+                
+                if (files.length > 0) {
+                    // Mostrar indicador de carregamento
+                    document.getElementById('loadingIndicator').style.display = 'block';
+                    document.getElementById('loadingIndicator').textContent = `Processando ${files.length} arquivo(s)...`;
+                    
+                    docZips = [];
+                    tags = [];
+                    documentData = []; // Resetando os dados dos documentos
+                    fieldTypes = {}; // Resetando os tipos de campo
+                    addressFields = {}; // Resetando campos de endereço
+                    const formDiv = document.getElementById('formContainer');
+                    console.log('formDiv encontrado (input):', formDiv);
+                    formDiv.innerHTML = '';
+                    console.log('formDiv limpo (input)');
+
+                    let processedFiles = 0;
+                    const totalFiles = files.length;
+
+                    Array.from(files).forEach((file, fileIndex) => {
+                        console.log('Processando arquivo via input:', file.name, file.type);
+                        
+                        // Verificar se é arquivo .docx (por extensão e/ou tipo MIME)
+                        const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || 
+                                      file.name.toLowerCase().endsWith('.docx');
+                        
+                        console.log(`Arquivo ${file.name}: tipo="${file.type}", isDocx=${isDocx}`);
+                        
+                        if (isDocx) {
+                            const reader = new FileReader();
+                            reader.onload = function(event) {
+                                try {
+                                    console.log('Tentando criar PizZip para arquivo:', file.name);
+                                    const docZip = new PizZip(event.target.result);
+                                    console.log('PizZip criado com sucesso');
+                                    
+                                    // Verificar se o arquivo tem a estrutura correta
+                                    const files = docZip.files;
+                                    console.log('Arquivos no ZIP:', Object.keys(files));
+                                    
+                                    if (!docZip.file("word/document.xml")) {
+                                        throw new Error('Arquivo não parece ser um .docx válido (word/document.xml não encontrado)');
+                                    }
+                                    
+                                    // Armazenar dados do documento com índice para manter ordem
+                                    documentData[fileIndex] = {
+                                        zip: docZip,
+                                        fileName: file.name,
+                                        index: fileIndex
+                                    };
+                                    
+                                    docZips.push(docZip);
+                                    const docXml = docZip.file("word/document.xml").asText();
+                                    console.log('XML extraído, tamanho:', docXml.length);
+                                    console.log('Primeiros 500 caracteres do XML:', docXml.substring(0, 500));
+                                    
+                                    const fileTags = [...new Set([...docXml.matchAll(/{{(.*?)}}/g)].map(m => m[1]))];
+
+                                    console.log('Tags encontradas no arquivo via input', file.name, ':', fileTags);
+                                    console.log('Regex match completo:', docXml.match(/{{.*?}}/g));
+
+                                    // Adiciona as tags únicas ao array
+                                    fileTags.forEach(tag => {
+                                        if (!tags.includes(tag)) {
+                                            tags.push(tag);
+                                            const fieldType = detectFieldType(tag);
+                                            fieldTypes[tag] = fieldType;
+                                            
+                                            console.log('Criando campo para tag (input):', tag, 'tipo:', fieldType);
+                                            const fieldElement = createFormattedField(tag, fieldType);
+                                            console.log('Campo criado (input):', fieldElement);
+                                            formDiv.appendChild(fieldElement);
+                                            console.log('Campo adicionado ao formDiv (input)');
+                                            
+                                            // Adicionar event listeners para formatação automática
+                                            setTimeout(() => {
+                                                const input = document.getElementById(tag);
+                                                if (input) {
+                                                    addFormattingListeners(input, fieldType);
+                                                    
+                                                    // Para campos de data, garantir que o calendário funcione
+                                                    if (fieldType === 'date') {
+                                                        input.addEventListener('click', function() {
+                                                            this.showPicker && this.showPicker();
+                                                        });
+                                                        
+                                                        // Adicionar evento para abrir calendário ao focar
+                                                        input.addEventListener('focus', function() {
+                                                            this.showPicker && this.showPicker();
+                                                        });
+                                                    }
+                                                }
+                                            }, 100);
+                                        }
+                                    });
+
+                                    processedFiles++;
+                                    
+                                    // Quando todos os arquivos forem processados, ordenar por índice e reorganizar campos
+                                    if (processedFiles === totalFiles) {
+                                        documentData.sort((a, b) => a.index - b.index);
+                                        console.log('Arquivos processados na ordem:', documentData.map(d => d.fileName));
+                                        
+                                        // Reorganizar campos colocando CEP no topo
+                                        reorganizeFields();
+                                        
+                                        console.log('Total de tags únicas encontradas via input:', tags.length);
+                                        console.log('Tags via input:', tags);
+                                        
+                                        // Esconder indicador de carregamento
+                                        document.getElementById('loadingIndicator').style.display = 'none';
+                                    }
+                                    
+                                } catch (error) {
+                                    console.error("Erro ao ler arquivo .docx via input:", error);
+                                    alert("Erro ao ler o arquivo: " + error.message);
+                                    // Esconder indicador de carregamento em caso de erro
+                                    document.getElementById('loadingIndicator').style.display = 'none';
+                                }
+                            };
+                            reader.readAsArrayBuffer(file);
+                        } else {
+                            alert("Por favor, carregue um arquivo .docx válido.");
+                            document.getElementById('fileInput').value = '';
+                        }
+                    });
+                }
+            });
+
+            document.getElementById('generateBtn').addEventListener('click', async function() {
+                if (documentData.length === 0) {
+                    alert("Carregue um arquivo .docx primeiro.");
+                    return;
+                }
+
+                if (!validateFields()) {
+                    return;
+                }
+
+                const data = {};
+                tags.forEach(tag => {
+                    const element = document.getElementById(tag);
+                    let value = element?.value || '';
+                    
+                    // Converter datas do formato YYYY-MM-DD para DD/MM/YYYY
+                    if (element && element.type === 'date' && value) {
+                        // Usar split para evitar problemas de fuso horário
+                        const dateParts = value.split('-');
+                        if (dateParts.length === 3) {
+                            const year = dateParts[0];
+                            const month = dateParts[1];
+                            const day = dateParts[2];
+                            value = `${day}/${month}/${year}`;
+                        }
+                    }
+                    
+                    data[tag] = value;
+                });
+
+                document.getElementById('loadingIndicator').style.display = "block";
+
+                try {
+                    console.log('Iniciando geração de documentos...');
+                    console.log('Documentos a processar:', documentData.map(d => d.fileName));
+                    
+                    // Processar cada documento usando a estrutura documentData
+                    for (let index = 0; index < documentData.length; index++) {
+                        const docInfo = documentData[index];
+                        
+                        if (!docInfo || !docInfo.zip || !docInfo.fileName) {
+                            console.error(`Documento ${index} inválido:`, docInfo);
+                            continue;
+                        }
+                        
+                        console.log(`Processando documento ${index + 1}: ${docInfo.fileName}`);
+                        
+                        // Criar uma nova instância do docxtemplater para cada documento
+                        const doc = new window.docxtemplater(docInfo.zip, {
+                            delimiters: { start: '{{', end: '}}' },
+                            parser: (tag) => ({ get: (scope) => scope[tag] }),
+                            nullGetter: () => '',
+                            paragraphLoop: true,
+                            linebreaks: true,
+                            strict: false,
+                        });
+
+                        doc.setData(data);
+                        doc.render();
+                        const out = doc.getZip().generate({ type: "blob" });
+                        
+                        // Usar o nome original do arquivo
+                        const originalFileName = docInfo.fileName;
+                        const fileNameWithoutExt = originalFileName.replace(/\.docx$/i, '');
+                        const finalFileName = `${fileNameWithoutExt}_preenchido.docx`;
+                        
+                        console.log(`Salvando como: ${finalFileName}`);
+                        
+                        // Adicionar um pequeno delay entre downloads para evitar conflitos
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                        
+                        // Verificar bibliotecas antes do download
+                        console.log('Verificando bibliotecas para download:');
+                        console.log('saveAs disponível:', typeof saveAs !== 'undefined');
+                        console.log('window.saveAs disponível:', typeof window.saveAs !== 'undefined');
+                        console.log('Blob gerado:', out instanceof Blob, 'Tamanho:', out.size);
+                        
+                        // Tentar usar saveAs, se falhar, usar método alternativo
+                        try {
+                            if (typeof saveAs !== 'undefined') {
+                                console.log('Usando saveAs...');
+                                saveAs(out, finalFileName);
+                                console.log('saveAs executado com sucesso');
+                            } else if (typeof window.saveAs !== 'undefined') {
+                                console.log('Usando window.saveAs...');
+                                window.saveAs(out, finalFileName);
+                                console.log('window.saveAs executado com sucesso');
+                            } else {
+                                console.log('saveAs não disponível, usando método alternativo...');
+                                downloadFileAlternative(out, finalFileName);
+                            }
+                        } catch (downloadError) {
+                            console.error('Erro no saveAs, tentando método alternativo:', downloadError);
+                            downloadFileAlternative(out, finalFileName);
+                        }
+                    }
+                    
+                    console.log('Todos os documentos foram processados com sucesso!');
+                    saveFormData();
+                } catch (error) {
+                    console.error("Erro ao gerar documento:", error);
+                    if (error.properties && Array.isArray(error.properties.errors)) {
+                        const errors = error.properties.errors.map(err => `- ${err.properties.explanation}`).join('\n\n');
+                        alert("Erro ao preencher documento:\n\n" + errors);
+                    } else {
+                        alert("Erro ao gerar documento:\n\n" + error.message);
+                    }
+                    return;
+                } finally {
+                    document.getElementById('loadingIndicator').style.display = "none";
+                }
+            });
+
+            document.getElementById('previewBtn').addEventListener('click', function() {
+                if (documentData.length === 0) {
+                    alert("Carregue um arquivo .docx primeiro.");
+                    return;
+                }
+
+                if (!validateFields()) {
+                    return;
+                }
+
+                const data = {};
+                tags.forEach(tag => {
+                    const element = document.getElementById(tag);
+                    let value = element?.value || '';
+                    
+                    // Converter datas do formato YYYY-MM-DD para DD/MM/YYYY
+                    if (element && element.type === 'date' && value) {
+                        // Usar split para evitar problemas de fuso horário
+                        const dateParts = value.split('-');
+                        if (dateParts.length === 3) {
+                            const year = dateParts[0];
+                            const month = dateParts[1];
+                            const day = dateParts[2];
+                            value = `${day}/${month}/${year}`;
+                        }
+                    }
+                    
+                    data[tag] = value;
+                });
+
+                showPreview(data);
+            });
+
+            document.getElementById('clearBtn').addEventListener('click', function() {
+                tags.forEach(tag => {
+                    const element = document.getElementById(tag);
+                    if (element) {
+                        element.value = '';
+                    }
+                    
+                    // Limpar campos de endereço relacionados ao CEP
+                    const addressContainer = document.getElementById(tag + '_address');
+                    if (addressContainer) {
+                        addressContainer.classList.remove('show');
+                        const addressInputs = addressContainer.querySelectorAll('input');
+                        addressInputs.forEach(input => input.value = '');
+                    }
+                });
+                
+                // Limpar localStorage
+                localStorage.removeItem('formData');
+            });
+
+            // Configurar seletor de temas
+            document.getElementById('themeSelector').addEventListener('change', function() {
+                const selectedTheme = this.value;
+                document.body.className = selectedTheme;
+                localStorage.setItem('selectedTheme', selectedTheme);
+                console.log('Tema alterado para:', selectedTheme);
+            });
+
+            // Aplicar tema salvo
+            const savedTheme = localStorage.getItem('selectedTheme') || 'light';
+            document.body.className = savedTheme;
+            document.getElementById('themeSelector').value = savedTheme;
+
+            document.getElementById('downloadTemplateBtn').addEventListener('click', function() {
+                const templateUrl = 'assets/template.docx'; // Caminho do modelo
+                window.open(templateUrl, '_blank');
+            });
+
+            document.getElementById('submitFeedback').addEventListener('click', function() {
+                const feedback = document.getElementById('feedbackInput').value;
+                const email = document.getElementById('emailInput').value;
+                if (feedback) {
+                    const templateParams = {
+                        feedback: feedback,
+                        email: email,
+                        to_email: 'gtiago.compras@famesp.org.br'
+                    };
+
+                    emailjs.send('service_7le2cmt', 'template_lzbd6wa', templateParams)
+                        .then(function(response) {
+                            alert("Feedback enviado! Obrigado!");
+                            document.getElementById('feedbackInput').value = '';
+                            document.getElementById('emailInput').value = '';
+                        }, function(error) {
+                            alert("Erro ao enviar feedback: " + JSON.stringify(error));
+                        });
+                } else {
+                    alert("Por favor, escreva seu feedback antes de enviar.");
+                }
+            });
+
+            document.querySelector('.close').onclick = function() {
+                document.getElementById('previewModal').style.display = "none";
+            }
+
+            window.onclick = function(event) {
+                const modal = document.getElementById('previewModal');
+                if (event.target === modal) {
+                    modal.style.display = "none";
+                }
+            }
+
+            // Tema
+            document.getElementById('themeSelector').addEventListener('change', function() {
+                const selectedTheme = this.value;
+                document.body.className = selectedTheme; // Altera a classe do body para o tema selecionado
+            });
+        }
+    </script>
+
+    <!-- Modal para detalhes do CEP -->
+    <div id="cepModal" class="cep-modal">
+        <div class="cep-modal-content">
+            <div class="cep-modal-header">
+                <div class="cep-modal-title">
+                    <span>📍</span>
+                    <span>Detalhes do Endereço</span>
+                </div>
+                <button class="cep-modal-close" onclick="closeCEPModal()">&times;</button>
+            </div>
+            <div class="cep-modal-body" id="cepModalBody">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para detalhes do CNPJ -->
+    <div id="cnpjModal" class="cnpj-modal">
+        <div class="cnpj-modal-content">
+            <div class="cnpj-modal-header">
+                <div class="cnpj-modal-title">
+                    <span>🏢</span>
+                    <span>Detalhes da Empresa</span>
+                </div>
+                <button class="cnpj-modal-close" onclick="closeCNPJModal()">&times;</button>
+            </div>
+            <div class="cnpj-modal-body" id="cnpjModalBody">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+</body>
+</html>
